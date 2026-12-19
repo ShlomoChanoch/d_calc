@@ -28,10 +28,10 @@ dirs:
 $(LIB): $(CORE_OBJS)
 	$(AR) rcs $@ $^
 
-# GTK entra somente aqui: o core e os testes nao dependem dele.
-$(APP): src/main.c src/bia_ui.c $(LIB) | dirs
+# GTK/Cairo entra somente aqui: o core e os testes nao dependem dele.
+$(APP): src/main.c src/bia_ui.c src/bia_curve_chart.c $(LIB) | dirs
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(GTK_CFLAGS) src/main.c src/bia_ui.c \
-		$(LIB) $(GTK_LIBS) -lm -o $@
+		src/bia_curve_chart.c $(LIB) $(GTK_LIBS) -lm -o $@
 
 app: $(APP)
 

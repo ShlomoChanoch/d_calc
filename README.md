@@ -20,13 +20,13 @@ make clean
 
 ## Interface
 
-A janela tem três abas:
+A janela usa `GtkHeaderBar` com ações de arquivo (**Carregar...**, **Salvar CSV**, **Salvar JSON**) e três visualizações no `GtkStack`:
 
-* **Cenário:** parâmetros globais (RTO, RPO, ARO, gatilho de SLA e custo anual de DR), tabela editável de fatores de impacto (descrição, tipo, taxa e multiplicador), botões **Calcular**, **Adicionar item**, **Remover item**, **Carregar...**, **Salvar CSV** e **Salvar JSON**. Os resultados (SLE, ALE, saldo, ROI e viabilidade) aparecem na parte inferior.
-* **Comparação:** **Adicionar à comparação** clona o cenário atual, evitando que edições posteriores alterem linhas antigas; **Atualizar** recalcula a tabela (nome, RTO, RPO, SLE, ALE, custo DR, saldo, ROI e status) e **Remover selecionado** descarta um clone.
-* **Curva:** campo de passos em horas (padrão `0.5,1,2,4,8,12,24`) e tabela com hora, custo acumulado e indicação do gatilho de SLA. O impacto de RPO fica fora da curva.
+* **Cenário:** parâmetros globais (RTO, RPO, ARO, gatilho de SLA e custo anual de DR), tabela editável de fatores de impacto (descrição, tipo, taxa unitária em `R$`, multiplicador e impacto calculado no SLE) e painel de resultados em tempo real (SLE, ALE, saldo anual, ROI em `%`, badge `VIÁVEL`/`REVISAR` e composição do SLE por categoria). Erros de validação aparecem inline na barra superior, sem diálogos bloqueantes.
+* **Comparação:** estado inicial explicativo quando vazia; **Adicionar cenário atual** clona o cenário em edição (`bia_scenario_clone`), evitando alterações retroativas, e **Remover selecionado** descarta um clone.
+* **Curva de Downtime:** campo de passos em horas com presets rápidos (`24h`, `72h`, `7 dias`), gráfico desenhado em Cairo destacando o gatilho de SLA e tabela de pontos abaixo. O impacto de RPO fica fora da curva.
 
-Valores numéricos da interface usam ponto decimal (`g_ascii_strtod`); a formatação com duas casas segue o locale da apresentação. A camada de arquivos sempre força `LC_NUMERIC=C`. Pressione `Esc` para fechar a janela.
+A entrada numérica na interface aceita vírgula ou ponto decimal; a camada de arquivos sempre força `LC_NUMERIC=C`. Atalhos: `Ctrl+O` (carregar), `Ctrl+S` (salvar JSON), `Ctrl+Shift+S` (salvar CSV) e `Ctrl+Q` (fechar).
 
 `make test-mem` usa dois binários por suíte porque ASan e Valgrind não podem coexistir: o ASan reserva *shadow memory* e o Valgrind aborta. Critério de aceite: zero erros nos sanitizers e `0 bytes in 0 blocks` / `0 errors from 0 contexts` no Valgrind.
 
