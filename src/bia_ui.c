@@ -1306,22 +1306,22 @@ static void build_scenario_tab(bia_ui_t *ui)
     gtk_grid_set_column_spacing(GTK_GRID(fields), 12);
     ui->name_entry = add_labeled_entry(
         fields, "Nome", "Identificação deste cenário na comparação e exportação.",
-        0, 0, "Base", G_CALLBACK(on_param_changed), ui);
+        0, 0, "Cenário Base", G_CALLBACK(on_param_changed), ui);
     ui->rto_entry = add_labeled_entry(
         fields, "RTO (h)", "Tempo máximo de indisponibilidade em horas (>= 0).",
-        2, 0, "4", G_CALLBACK(on_param_changed), ui);
+        2, 0, "2", G_CALLBACK(on_param_changed), ui);
     ui->rpo_entry = add_labeled_entry(
         fields, "RPO (h)", "Janela de perda de dados em horas (>= 0).",
-        4, 0, "2", G_CALLBACK(on_param_changed), ui);
+        4, 0, "4", G_CALLBACK(on_param_changed), ui);
     ui->aro_entry = add_labeled_entry(
-        fields, "ARO (×/ano)", "Frequência anual esperada do desastre (ex.: 0,25 = 1× a cada 4 anos).",
-        0, 1, "0.25", G_CALLBACK(on_param_changed), ui);
+        fields, "ARO (×/ano)", "Frequência anual esperada do desastre (ex.: 0,2 = 1× a cada 5 anos).",
+        0, 1, "0.2", G_CALLBACK(on_param_changed), ui);
     ui->sla_entry = add_labeled_entry(
         fields, "Gatilho SLA (h)", "Penalidades de SLA disparam quando RTO > gatilho.",
         2, 1, "1", G_CALLBACK(on_param_changed), ui);
     ui->cost_entry = add_labeled_entry(
         fields, "Custo anual DR (R$)", "Investimento anual na solução de backup/DR (>= 0).",
-        4, 1, "10000", G_CALLBACK(on_param_changed), ui);
+        4, 1, "30000", G_CALLBACK(on_param_changed), ui);
     gtk_box_pack_start(GTK_BOX(params_panel), fields, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(page), params_panel, FALSE, FALSE, 0);
 
@@ -1461,11 +1461,14 @@ static void build_scenario_tab(bia_ui_t *ui)
     gtk_box_pack_start(GTK_BOX(results_panel), ui->breakdown_label, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(page), results_panel, FALSE, FALSE, 0);
 
-    /* Itens iniciais ilustrativos */
+    /* Itens iniciais alinhados ao cenario-base da planilha de referencia */
     ui->suppress_recalc = TRUE;
-    append_item_row(ui, "Receita perdida", BIA_TYPE_LABELS[0], 1000.0, 0.5);
-    append_item_row(ui, "Multa SLA", BIA_TYPE_LABELS[2], 5000.0, 1.0);
-    append_item_row(ui, "Hora extra TI", BIA_TYPE_LABELS[3], 2000.0, 1.0);
+    append_item_row(ui, "Receita / Vendas perdidas", BIA_TYPE_LABELS[0], 15000.0, 0.6);
+    append_item_row(ui, "Produtividade ociosa", BIA_TYPE_LABELS[0], 60.0, 25.0);
+    append_item_row(ui, "Perda e retrabalho de dados", BIA_TYPE_LABELS[1], 35.0, 80.0);
+    append_item_row(ui, "Multas / SLA contratual", BIA_TYPE_LABELS[2], 2500.0, 1.0);
+    append_item_row(ui, "Horas extras de engenharia", BIA_TYPE_LABELS[3], 120.0, 16.0);
+    append_item_row(ui, "Infraestrutura temporária", BIA_TYPE_LABELS[3], 1200.0, 1.0);
     ui->suppress_recalc = FALSE;
 
     g_object_unref(type_store);
