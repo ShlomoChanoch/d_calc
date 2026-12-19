@@ -114,12 +114,10 @@ static const char *const BIA_UI_CSS =
     ".kpi-value {"
     "  font-size: 1.28em;"
     "  font-weight: 700;"
-    "  font-feature-settings: \"tnum\";"
     "}"
     ".breakdown-label {"
     "  font-size: 0.86em;"
     "  opacity: 0.78;"
-    "  font-feature-settings: \"tnum\";"
     "}"
     ".badge-viable {"
     "  color: #166534;"
@@ -1248,6 +1246,19 @@ static GtkTreeViewColumn *add_colored_column(GtkTreeView *view, const char *titl
     return column;
 }
 
+static void label_enable_tabular_nums(GtkWidget *label)
+{
+#if PANGO_VERSION_CHECK(1, 38, 0)
+    PangoAttrList *attrs = pango_attr_list_new();
+
+    pango_attr_list_insert(attrs, pango_attr_font_features_new("tnum=1"));
+    gtk_label_set_attributes(GTK_LABEL(label), attrs);
+    pango_attr_list_unref(attrs);
+#else
+    (void)label;
+#endif
+}
+
 static GtkWidget *make_kpi_column(const char *label_text, GtkWidget **out_value_label)
 {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
@@ -1258,6 +1269,7 @@ static GtkWidget *make_kpi_column(const char *label_text, GtkWidget **out_value_
     gtk_label_set_xalign(GTK_LABEL(value), 0.0f);
     widget_add_class(title, "kpi-label");
     widget_add_class(value, "kpi-value");
+    label_enable_tabular_nums(value);
 
     gtk_box_pack_start(GTK_BOX(box), title, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(box), value, FALSE, FALSE, 0);
@@ -1458,6 +1470,7 @@ static void build_scenario_tab(bia_ui_t *ui)
     ui->breakdown_label = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(ui->breakdown_label), 0.0f);
     widget_add_class(ui->breakdown_label, "breakdown-label");
+    label_enable_tabular_nums(ui->breakdown_label);
     gtk_box_pack_start(GTK_BOX(results_panel), ui->breakdown_label, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(page), results_panel, FALSE, FALSE, 0);
 
