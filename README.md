@@ -36,7 +36,6 @@ d_calc/
 │   └── main.c          # Ponto de entrada (bia_ui_run)
 ├── tests/              # Suítes unitárias, testes golden da planilha e testes de I/O
 ├── Makefile            # Flags estritas C11; GTK/Cairo vinculados apenas ao binário d_calc
-└── Calculadora Dinâmica de Impacto de Desastres (BIA, SLE e ALE).xlsx # Planilha de referência
 ```
 
 ## Interface
