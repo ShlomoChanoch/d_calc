@@ -59,16 +59,37 @@ A entrada numérica na interface aceita vírgula ou ponto decimal; a camada de a
 - `test_bia_io`: valida round-trip CSV/JSON, escapes `\uXXXX`, rejeição de entradas malformadas (aspas abertas, colunas excedentes, linhas acima do limite) e independência de locale.
 - `make test-mem` compila e executa dois binários separados por suíte porque ASan e Valgrind são incompatíveis no mesmo processo (ASan reserva *shadow memory* e o Valgrind aborta). Critério de aceite: zero erros nos sanitizers e `0 bytes in 0 blocks` / `0 errors from 0 contexts` no Valgrind.
 
-## Regras de cálculo
+## Como a conta funciona 
 
-### Como a conta funciona (visão geral)
+A calculadora responde a **quanto custa um desastre por ano esperado e se o investimento em Disaster Recovery (DR) se paga** em quatro passos:
 
-A calculadora responde a uma pergunta prática: **quanto custa um desastre por ano esperado e se o investimento em Disaster Recovery (DR) se paga?** O fluxo segue quatro passos:
+### 1. **Estimar o custo de um único desastre (SLE — *Single Loss Expectancy*)**
 
-1. **Estimar o custo de um único desastre (SLE — *Single Loss Expectancy*):** soma todos os fatores de impacto configurados para o cenário — o que depende do tempo fora do ar (**RTO**, como vendas perdidas e equipe ociosa), o que depende da janela de dados perdidos (**RPO**, como retrabalho de pedidos), eventuais **multas contratuais de SLA** (disparadas se o RTO ultrapassar o gatilho) e **custos fixos de recuperação** (horas extras + infraestrutura temporária).
-2. **Projetar a perda anual esperada (ALE — *Annualized Loss Expectancy*):** multiplica o SLE pela frequência anual esperada do incidente (**ARO**). Por exemplo, se um desastre custa `R$ 37.820` e ocorre em média 1 vez a cada 5 anos (`ARO = 0,2`), a perda anual esperada é `R$ 7.564/ano`.
-3. **Comparar com o custo anual de DR:** calcula o **saldo anual** (`ALE − Custo DR`) e o **ROI (%)** sobre o investimento. Se a perda anual esperada for maior ou igual ao custo da solução (`ALE ≥ Custo DR`), o investimento é **VIÁVEL**; caso contrário, aparece como **REVISAR**.
-4. **Projetar a curva de downtime:** varia apenas a duração da parada (`0,5h` até `24h`, por exemplo) mantendo os demais fatores, para visualizar como o prejuízo cresce hora a hora e o salto no ponto em que a multa de SLA é acionada (o RPO fica fora da curva porque a perda de dados anterior ao incidente não depende de quanto tempo o sistema leva para voltar).
+Soma-se todos os fatores de impacto configurados para o cenário — o que depende do tempo fora do ar
+- **RTO**, como vendas perdidas e equipe ociosa
+- **RPO**, o que depende da janela de dados perdidos (como retrabalho de pedidos),
+- **Multas contratuais de SLA**, disparadas se o RTO ultrapassar o contrato de SLA que você tem com seu cliente (gatilho)
+- **Custos fixos de recuperação** (horas extras + infraestrutura temporária).
+
+### 2. **Projetar a perda anual esperada (ALE — *Annualized Loss Expectancy*)**
+
+Aqui multiplica-se o SLE pela frequência anual esperada do incidente (**ARO**).
+
+Por exemplo, se um desastre custa `R$ 37.820` e ocorre em média 1 vez a cada 5 anos (`ARO = 0,2`), a perda anual esperada é `R$ 7.564/ano`.
+
+Agora, se ele ocorre duas vezes por ano (`ARO = 2`), a perda anual esperada sobe para `R$ 75.640/ano`.
+
+### 3. **Comparar com o custo anual de DR**
+
+Calcula-se o **saldo anual** (`ALE − Custo DR`) e o **ROI (%)** sobre o investimento.
+
+Se a perda anual esperada for maior ou igual ao custo da solução (`ALE ≥ Custo DR`), o investimento é **VIÁVEL**; caso contrário, aparece como **REVISAR**.
+
+### 4. **Projetar a curva de downtime**
+
+Varia apenas a duração da parada (`0,5h` até `24h`, por exemplo) mantendo os demais fatores, para visualizar como o prejuízo cresce hora a hora e o ponto em que você quebrou a SLA, acionando a multa.
+
+O RPO fica fora da curva porque a perda de dados anterior ao incidente não depende de quanto tempo o sistema leva para voltar.
 
 ### Fórmulas
 
@@ -83,12 +104,43 @@ A calculadora responde a uma pergunta prática: **quanto custa um desastre por a
 - `RPO` = janela de dados perdidos (horas)
 - `SLA_TRIGGER` = limite de tempo para recuperação antes da quebra de SLA (horas)
 - `FIXED_RECOVERY` = custos fixos de recuperação (horas extras + infraestrutura temporária)
-- `ARO` = frequência anual esperada do incidente (1/anos)
-- `SLE` = soma dos quatro impactos; `ALE = SLE × ARO`; `saldo = ALE − custo_anual_DR`.
-- `ROI = (saldo / custo_anual_DR) × 100` quando o custo é maior que zero; caso contrário, `0`.
-- Viabilidade: `VIÁVEL` se `ALE ≥ custo_anual_DR`; `REVISAR` caso contrário (convenção do PRD/Contrato para break-even; na planilha `.xlsx`, o empate exato usa `>` estrito). A interface exibe `VIÁVEL`/`REVISAR`, enquanto os arquivos CSV/JSON exportam `VIAVEL`/`REVISAR` em ASCII.
+- `ARO` = frequência anual esperada do incidente (eventos/ano)
 
-**Curva de downtime:** isola o impacto da parada. Em cada passo `h`, usa `RTO_LINEAR` com `h`, aplica `SLA_TRIGGER` se `h > gatilho` e inclui `FIXED_RECOVERY` uma vez quando `h > 0`. `RPO_LINEAR` fica fora da curva: o RPO é a janela de dados perdidos **antes** de `t=0` e não depende da duração da parada. O campo `sla_triggered` indica se o limite de horas foi cruzado (`h > gatilho`).
+$$
+\text{SLE} = \sum \text{Impacto}_{\text{RTO}} + \sum \text{Impacto}_{\text{RPO}} + \sum \text{Impacto}_{\text{SLA}} + \sum \text{Impacto}_{\text{Fixo}}
+$$
+
+$$
+\text{ALE} = \text{SLE} \times \text{ARO}
+$$
+
+$$
+\text{Saldo anual} = \text{ALE} - \text{Custo}_{\text{DR}}
+$$
+
+$$
+\text{ROI (\%)} =
+\begin{cases}
+\dfrac{\text{ALE} - \text{Custo}_{\text{DR}}}{\text{Custo}_{\text{DR}}} \times 100 & \text{se } \text{Custo}_{\text{DR}} > 0 \\[8pt]
+0 & \text{caso contrário}
+\end{cases}
+$$
+
+$$
+\text{Viabilidade} =
+\begin{cases}
+\text{VIÁVEL} & \text{se } \text{ALE} \ge \text{Custo}_{\text{DR}} \\
+\text{REVISAR} & \text{se } \text{ALE} < \text{Custo}_{\text{DR}}
+\end{cases}
+$$
+
+**Curva de downtime:** isola o impacto da parada para cada hora. $h \ge 0$ (excluindo $\text{RPO}$, pois a janela de dados perdidos antes de $t=0$ não depende da duração da parada):
+
+$$
+\text{Curva}(h) = \sum (\text{taxa}_i \cdot \text{mult}_i \cdot h)_{\text{RTO}} + \mathbb{I}(h > \text{gatilho}_{\text{SLA}})\sum (\text{taxa}_j \cdot \text{mult}_j)_{\text{SLA}} + \mathbb{I}(h > 0)\sum (\text{taxa}_k \cdot \text{mult}_k)_{\text{Fixo}}
+$$
+
+onde $\mathbb{I}(\cdot)$ vale $1$ quando a condição é verdadeira e $0$ caso contrário; o campo `sla_triggered` indica se $h > \text{gatilho}_{\text{SLA}}$.
 
 ## Formatos de arquivo
 
