@@ -119,9 +119,9 @@ $$
 $$
 
 $$
-\text{ROI (\%)} =
+\text{ROI} =
 \begin{cases}
-\dfrac{\text{ALE} - \text{Custo}_{\text{DR}}}{\text{Custo}_{\text{DR}}} \times 100 & \text{se } \text{Custo}_{\text{DR}} > 0 \\[8pt]
+\dfrac{\text{ALE} - \text{Custo}_{\text{DR}}}{\text{Custo}_{\text{DR}}} \times 100 & \text{se } \text{Custo}_{\text{DR}} > 0 \\
 0 & \text{caso contrário}
 \end{cases}
 $$
